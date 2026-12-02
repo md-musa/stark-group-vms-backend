@@ -1,9 +1,12 @@
 package com.musa.stark_group_vms.specification;
 
+import com.musa.stark_group_vms.entity.Driver;
 import com.musa.stark_group_vms.entity.Vehicle;
 import com.musa.stark_group_vms.enums.FuelType;
 import com.musa.stark_group_vms.enums.VehicleStatus;
 import com.musa.stark_group_vms.enums.VehicleType;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -27,11 +30,13 @@ public final class VehicleSpecification {
 
             if (search != null && !search.trim().isEmpty()) {
                 String pattern = "%" + search.trim().toLowerCase() + "%";
+                Join<Vehicle, Driver> driverJoin = root.join("driver", JoinType.LEFT);
                 Predicate searchPredicate = cb.or(
                         cb.like(cb.lower(root.get("vehicleNumber")), pattern),
                         cb.like(cb.lower(root.get("brand")), pattern),
                         cb.like(cb.lower(root.get("model")), pattern),
-                        cb.like(cb.lower(root.get("driverName")), pattern)
+                        cb.like(cb.lower(root.get("driverName")), pattern),
+                        cb.like(cb.lower(driverJoin.get("name")), pattern)
                 );
                 predicates.add(searchPredicate);
             }

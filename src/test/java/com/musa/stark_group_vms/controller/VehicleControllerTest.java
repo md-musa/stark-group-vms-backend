@@ -1,10 +1,13 @@
 package com.musa.stark_group_vms.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.musa.stark_group_vms.dto.AssignDriverRequest;
 import com.musa.stark_group_vms.dto.CreateVehicleRequest;
+import com.musa.stark_group_vms.dto.DriverSummaryResponse;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
 import com.musa.stark_group_vms.dto.VehicleResponse;
+import com.musa.stark_group_vms.enums.DriverStatus;
 import com.musa.stark_group_vms.enums.FuelType;
 import com.musa.stark_group_vms.enums.VehicleStatus;
 import com.musa.stark_group_vms.enums.VehicleType;
@@ -566,5 +569,125 @@ class VehicleControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("Invalid value for parameter 'id': notAnId"));
+    }
+
+    @Test
+    void getVehicleById_WithAssignedDriver_Returns200() throws Exception {
+        DriverSummaryResponse driverSummary = new DriverSummaryResponse(
+                10L, "Abdul Karim", "01712345678", "abdul@example.com", "dl-1001", DriverStatus.ACTIVE
+        );
+        VehicleResponse response = new VehicleResponse(
+                1L,
+                "dhaka-metro-ga-11-2345",
+                VehicleType.MICROBUS,
+                "Toyota",
+                "Hiace",
+                2020,
+                "White",
+                FuelType.OCTANE,
+                12,
+                "Abdul Karim",
+                "01712345678",
+                driverSummary,
+                VehicleStatus.AVAILABLE,
+                LocalDateTime.now(),
+                LocalDateTime.now()
+        );
+
+        when(vehicleService.getVehicleById(1L)).thenReturn(response);
+
+        mockMvc.perform(get("/api/vehicles/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.driver.id").value(10L))
+                .andExpect(jsonPath("$.driver.name").value("Abdul Karim"))
+                .andExpect(jsonPath("$.driverName").value("Abdul Karim"));
+    }
+
+    @Test
+    void assignDriver_ValidRequest_Returns200() throws Exception {
+        AssignDriverRequest request = new AssignDriverRequest(10L);
+        DriverSummaryResponse driverSummary = new DriverSummaryResponse(
+                10L, "Abdul Karim", "01712345678", "abdul@example.com", "dl-1001", DriverStatus.ACTIVE
+        );
+        VehicleResponse response = new VehicleResponse(
+                1L,
+                "dhaka-metro-ga-11-2345",
+                VehicleType.MICROBUS,
+                "Toyota",
+                "Hiace",
+                2020,
+                "White",
+                FuelType.OCTANE,
+                12,
+                "Abdul Karim",
+                "01712345678",
+                driverSummary,
+                VehicleStatus.AVAILABLE,
+                LocalDateTime.now(),
+                LocalDateTime.now()
+        );
+
+        when(vehicleService.assignDriver(eq(1L), any(AssignDriverRequest.class))).thenReturn(response);
+
+        mockMvc.perform(put("/api/vehicles/1/driver")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.driver.id").value(10L))
+                .andExpect(jsonPath("$.driver.name").value("Abdul Karim"))
+                .andExpect(jsonPath("$.driverName").value("Abdul Karim"));
+    }
+
+    @Test
+    void assignDriver_NullDriverId_Returns400() throws Exception {
+        mockMvc.perform(put("/api/vehicles/1/driver")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors.driverId").exists());
+    }
+
+    @Test
+    void assignDriver_InactiveDriver_Returns400() throws Exception {
+        when(vehicleService.assignDriver(eq(1L), any(AssignDriverRequest.class)))
+                .thenThrow(new InvalidOperationException("Cannot assign an inactive driver to a vehicle."));
+
+        mockMvc.perform(put("/api/vehicles/1/driver")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new AssignDriverRequest(10L))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Cannot assign an inactive driver to a vehicle."));
+    }
+
+    @Test
+    void unassignDriver_ExistingVehicle_Returns200() throws Exception {
+        VehicleResponse response = new VehicleResponse(
+                1L,
+                "dhaka-metro-ga-11-2345",
+                VehicleType.MICROBUS,
+                "Toyota",
+                "Hiace",
+                2020,
+                "White",
+                FuelType.OCTANE,
+                12,
+                null,
+                null,
+                null,
+                VehicleStatus.AVAILABLE,
+                LocalDateTime.now(),
+                LocalDateTime.now()
+        );
+
+        when(vehicleService.unassignDriver(1L)).thenReturn(response);
+
+        mockMvc.perform(delete("/api/vehicles/1/driver"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.driver").doesNotExist())
+                .andExpect(jsonPath("$.driverName").doesNotExist());
     }
 }

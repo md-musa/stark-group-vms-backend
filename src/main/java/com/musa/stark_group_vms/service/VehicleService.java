@@ -1,5 +1,6 @@
 package com.musa.stark_group_vms.service;
 
+import com.musa.stark_group_vms.dto.AssignDriverRequest;
 import com.musa.stark_group_vms.dto.CreateVehicleRequest;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
@@ -65,4 +66,10 @@ public interface VehicleService {
             String sortBy,
             String direction
     );
+
+    VehicleResponse getVehicleById(Long id);
+
+    VehicleResponse assignDriver(Long vehicleId, AssignDriverRequest request);
+
+    VehicleResponse unassignDriver(Long vehicleId);
 }

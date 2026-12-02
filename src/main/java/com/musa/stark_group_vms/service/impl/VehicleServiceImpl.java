@@ -1,10 +1,13 @@
 package com.musa.stark_group_vms.service.impl;
 
+import com.musa.stark_group_vms.dto.AssignDriverRequest;
 import com.musa.stark_group_vms.dto.CreateVehicleRequest;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
 import com.musa.stark_group_vms.dto.VehicleResponse;
+import com.musa.stark_group_vms.entity.Driver;
 import com.musa.stark_group_vms.entity.Vehicle;
+import com.musa.stark_group_vms.enums.DriverStatus;
 import com.musa.stark_group_vms.enums.FuelType;
 import com.musa.stark_group_vms.enums.VehicleStatus;
 import com.musa.stark_group_vms.enums.VehicleType;
@@ -12,6 +15,7 @@ import com.musa.stark_group_vms.exception.DuplicateResourceException;
 import com.musa.stark_group_vms.exception.InvalidOperationException;
 import com.musa.stark_group_vms.exception.ResourceNotFoundException;
 import com.musa.stark_group_vms.mapper.VehicleMapper;
+import com.musa.stark_group_vms.repository.DriverRepository;
 import com.musa.stark_group_vms.repository.VehicleRepository;
 import com.musa.stark_group_vms.service.VehicleService;
 import com.musa.stark_group_vms.specification.VehicleSpecification;
@@ -57,6 +61,7 @@ public class VehicleServiceImpl implements VehicleService {
     );
 
     private final VehicleRepository vehicleRepository;
+    private final DriverRepository driverRepository;
     private final VehicleMapper vehicleMapper;
 
     @Override
@@ -119,6 +124,47 @@ public class VehicleServiceImpl implements VehicleService {
         Page<VehicleResponse> responsePage = vehiclePage.map(vehicleMapper::toResponse);
 
         return PageResponse.from(responsePage);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VehicleResponse getVehicleById(Long id) {
+        Vehicle vehicle = vehicleRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + id));
+        return vehicleMapper.toResponse(vehicle);
+    }
+
+    @Override
+    @Transactional
+    public VehicleResponse assignDriver(Long vehicleId, AssignDriverRequest request) {
+        Vehicle vehicle = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
+
+        Driver driver = driverRepository.findById(request.driverId())
+                .orElseThrow(() -> new ResourceNotFoundException("Driver not found with id: " + request.driverId()));
+
+        if (driver.getStatus() != DriverStatus.ACTIVE) {
+            throw new InvalidOperationException("Cannot assign an inactive driver to a vehicle.");
+        }
+
+        vehicle.setDriver(driver);
+        vehicle.setDriverName(driver.getName());
+        vehicle.setDriverPhone(driver.getPhone());
+
+        return vehicleMapper.toResponse(vehicleRepository.save(vehicle));
+    }
+
+    @Override
+    @Transactional
+    public VehicleResponse unassignDriver(Long vehicleId) {
+        Vehicle vehicle = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
+
+        vehicle.setDriver(null);
+        vehicle.setDriverName(null);
+        vehicle.setDriverPhone(null);
+
+        return vehicleMapper.toResponse(vehicleRepository.save(vehicle));
     }
 
     private void validatePagination(int page, int size) {

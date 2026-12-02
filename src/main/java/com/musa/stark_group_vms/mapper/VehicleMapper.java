@@ -1,8 +1,10 @@
 package com.musa.stark_group_vms.mapper;
 
 import com.musa.stark_group_vms.dto.CreateVehicleRequest;
+import com.musa.stark_group_vms.dto.DriverSummaryResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
 import com.musa.stark_group_vms.dto.VehicleResponse;
+import com.musa.stark_group_vms.entity.Driver;
 import com.musa.stark_group_vms.entity.Vehicle;
 import com.musa.stark_group_vms.enums.VehicleStatus;
 import org.springframework.stereotype.Component;
@@ -40,6 +42,21 @@ public class VehicleMapper {
     }
 
     public VehicleResponse toResponse(Vehicle vehicle) {
+        Driver assignedDriver = vehicle.getDriver();
+        DriverSummaryResponse driverSummary = assignedDriver == null
+                ? null
+                : new DriverSummaryResponse(
+                        assignedDriver.getId(),
+                        assignedDriver.getName(),
+                        assignedDriver.getPhone(),
+                        assignedDriver.getEmail(),
+                        assignedDriver.getLicenseNumber(),
+                        assignedDriver.getStatus()
+                );
+
+        String driverName = assignedDriver != null ? assignedDriver.getName() : vehicle.getDriverName();
+        String driverPhone = assignedDriver != null ? assignedDriver.getPhone() : vehicle.getDriverPhone();
+
         return new VehicleResponse(
                 vehicle.getId(),
                 vehicle.getVehicleNumber(),
@@ -50,8 +67,9 @@ public class VehicleMapper {
                 vehicle.getColor(),
                 vehicle.getFuelType(),
                 vehicle.getSeatingCapacity(),
-                vehicle.getDriverName(),
-                vehicle.getDriverPhone(),
+                driverName,
+                driverPhone,
+                driverSummary,
                 vehicle.getStatus(),
                 vehicle.getCreatedAt(),
                 vehicle.getUpdatedAt()

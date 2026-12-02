@@ -1,5 +1,6 @@
 package com.musa.stark_group_vms.controller;
 
+import com.musa.stark_group_vms.dto.AssignDriverRequest;
 import com.musa.stark_group_vms.dto.CreateVehicleRequest;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
@@ -51,12 +52,30 @@ public class VehicleController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<VehicleResponse> getVehicleById(@PathVariable Long id) {
+        return ResponseEntity.ok(vehicleService.getVehicleById(id));
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<VehicleResponse> updateVehicle(
             @PathVariable Long id,
             @Valid @RequestBody UpdateVehicleRequest request
     ) {
         return ResponseEntity.ok(vehicleService.updateVehicle(id, request));
+    }
+
+    @PutMapping("/{vehicleId}/driver")
+    public ResponseEntity<VehicleResponse> assignDriver(
+            @PathVariable Long vehicleId,
+            @Valid @RequestBody AssignDriverRequest request
+    ) {
+        return ResponseEntity.ok(vehicleService.assignDriver(vehicleId, request));
+    }
+
+    @DeleteMapping("/{vehicleId}/driver")
+    public ResponseEntity<VehicleResponse> unassignDriver(@PathVariable Long vehicleId) {
+        return ResponseEntity.ok(vehicleService.unassignDriver(vehicleId));
     }
 
     @DeleteMapping("/{id}")

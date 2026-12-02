@@ -1,10 +1,14 @@
 package com.musa.stark_group_vms.service;
 
+import com.musa.stark_group_vms.dto.AssignDriverRequest;
 import com.musa.stark_group_vms.dto.CreateVehicleRequest;
+import com.musa.stark_group_vms.dto.DriverSummaryResponse;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
 import com.musa.stark_group_vms.dto.VehicleResponse;
+import com.musa.stark_group_vms.entity.Driver;
 import com.musa.stark_group_vms.entity.Vehicle;
+import com.musa.stark_group_vms.enums.DriverStatus;
 import com.musa.stark_group_vms.enums.FuelType;
 import com.musa.stark_group_vms.enums.VehicleStatus;
 import com.musa.stark_group_vms.enums.VehicleType;
@@ -12,6 +16,7 @@ import com.musa.stark_group_vms.exception.DuplicateResourceException;
 import com.musa.stark_group_vms.exception.InvalidOperationException;
 import com.musa.stark_group_vms.exception.ResourceNotFoundException;
 import com.musa.stark_group_vms.mapper.VehicleMapper;
+import com.musa.stark_group_vms.repository.DriverRepository;
 import com.musa.stark_group_vms.repository.VehicleRepository;
 import com.musa.stark_group_vms.service.impl.VehicleServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +49,9 @@ class VehicleServiceImplTest {
 
     @Mock
     private VehicleRepository vehicleRepository;
+
+    @Mock
+    private DriverRepository driverRepository;
 
     @Mock
     private VehicleMapper vehicleMapper;
@@ -369,5 +377,78 @@ class VehicleServiceImplTest {
         assertThatThrownBy(() -> vehicleService.deleteVehicle(999L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Vehicle not found with id: 999");
+    }
+
+    @Test
+    void assignDriver_ActiveDriver_Success() {
+        Driver activeDriver = Driver.builder()
+                .id(10L)
+                .name("Abdul Karim")
+                .phone("01712345678")
+                .licenseNumber("dl-1001")
+                .status(DriverStatus.ACTIVE)
+                .build();
+
+        VehicleResponse assignedResponse = new VehicleResponse(
+                1L,
+                sampleVehicle.getVehicleNumber(),
+                sampleVehicle.getVehicleType(),
+                sampleVehicle.getBrand(),
+                sampleVehicle.getModel(),
+                sampleVehicle.getManufacturingYear(),
+                sampleVehicle.getColor(),
+                sampleVehicle.getFuelType(),
+                sampleVehicle.getSeatingCapacity(),
+                "Abdul Karim",
+                "01712345678",
+                new DriverSummaryResponse(10L, "Abdul Karim", "01712345678", null, "dl-1001", DriverStatus.ACTIVE),
+                sampleVehicle.getStatus(),
+                sampleVehicle.getCreatedAt(),
+                sampleVehicle.getUpdatedAt()
+        );
+
+        when(vehicleRepository.findById(1L)).thenReturn(Optional.of(sampleVehicle));
+        when(driverRepository.findById(10L)).thenReturn(Optional.of(activeDriver));
+        when(vehicleRepository.save(sampleVehicle)).thenReturn(sampleVehicle);
+        when(vehicleMapper.toResponse(sampleVehicle)).thenReturn(assignedResponse);
+
+        VehicleResponse result = vehicleService.assignDriver(1L, new AssignDriverRequest(10L));
+
+        assertThat(sampleVehicle.getDriver()).isEqualTo(activeDriver);
+        assertThat(result.driver()).isNotNull();
+        assertThat(result.driver().id()).isEqualTo(10L);
+    }
+
+    @Test
+    void assignDriver_InactiveDriver_ThrowsInvalidOperationException() {
+        Driver inactiveDriver = Driver.builder()
+                .id(11L)
+                .name("Inactive Driver")
+                .phone("01800000000")
+                .licenseNumber("dl-9999")
+                .status(DriverStatus.INACTIVE)
+                .build();
+
+        when(vehicleRepository.findById(1L)).thenReturn(Optional.of(sampleVehicle));
+        when(driverRepository.findById(11L)).thenReturn(Optional.of(inactiveDriver));
+
+        assertThatThrownBy(() -> vehicleService.assignDriver(1L, new AssignDriverRequest(11L)))
+                .isInstanceOf(InvalidOperationException.class)
+                .hasMessageContaining("inactive driver");
+    }
+
+    @Test
+    void unassignDriver_Success() {
+        sampleVehicle.setDriver(Driver.builder().id(10L).name("Abdul Karim").build());
+        when(vehicleRepository.findById(1L)).thenReturn(Optional.of(sampleVehicle));
+        when(vehicleRepository.save(sampleVehicle)).thenReturn(sampleVehicle);
+        when(vehicleMapper.toResponse(sampleVehicle)).thenReturn(sampleResponse);
+
+        vehicleService.unassignDriver(1L);
+
+        assertThat(sampleVehicle.getDriver()).isNull();
+        assertThat(sampleVehicle.getDriverName()).isNull();
+        assertThat(sampleVehicle.getDriverPhone()).isNull();
+        verify(vehicleRepository).save(sampleVehicle);
     }
 }
