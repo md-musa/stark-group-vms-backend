@@ -9,4 +9,6 @@ import java.util.List;
 public interface VehicleDocumentRepository extends JpaRepository<VehicleDocument, Long>, JpaSpecificationExecutor<VehicleDocument> {
 
     List<VehicleDocument> findByVehicleId(Long vehicleId);
+
+    List<VehicleDocument> findByVehicleIdOrderByUploadedAtDesc(Long vehicleId);
 }

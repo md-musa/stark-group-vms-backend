@@ -1,0 +1,7 @@
+package com.musa.stark_group_vms.exception;
+
+public class FileStorageException extends RuntimeException {
+    public FileStorageException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}
