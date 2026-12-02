@@ -71,7 +71,7 @@ class VehicleDocumentIntegrationTest {
                 .model("Prado")
                 .manufacturingYear(2022)
                 .fuelType(FuelType.DIESEL)
-                .status(VehicleStatus.AVAILABLE)
+                .status(VehicleStatus.ACTIVE)
                 .build());
     }
 

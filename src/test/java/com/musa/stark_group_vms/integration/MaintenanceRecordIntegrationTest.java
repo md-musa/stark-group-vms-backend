@@ -51,7 +51,7 @@ class MaintenanceRecordIntegrationTest {
                 .model("Hiace")
                 .manufacturingYear(2021)
                 .fuelType(FuelType.OCTANE)
-                .status(VehicleStatus.AVAILABLE)
+                .status(VehicleStatus.ACTIVE)
                 .build());
     }
 
@@ -82,7 +82,7 @@ class MaintenanceRecordIntegrationTest {
         );
 
         Vehicle afterCreate = vehicleRepository.findById(vehicle.getId()).orElseThrow();
-        assertThat(afterCreate.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+        assertThat(afterCreate.getStatus()).isEqualTo(VehicleStatus.ACTIVE);
 
         PageResponse<MaintenanceRecordResponse> descHistory = maintenanceRecordService.getVehicleMaintenanceHistory(
                 vehicle.getId(), 0, 10, "maintenanceDate", "DESC"
@@ -122,7 +122,7 @@ class MaintenanceRecordIntegrationTest {
         assertThat(maintenanceRecordRepository.existsById(newer.id())).isTrue();
 
         Vehicle afterDelete = vehicleRepository.findById(vehicle.getId()).orElseThrow();
-        assertThat(afterDelete.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+        assertThat(afterDelete.getStatus()).isEqualTo(VehicleStatus.ACTIVE);
     }
 
     @Test

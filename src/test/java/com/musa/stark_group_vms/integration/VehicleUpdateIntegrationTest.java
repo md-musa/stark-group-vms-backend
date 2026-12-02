@@ -1,6 +1,8 @@
 package com.musa.stark_group_vms.integration;
 
+import com.musa.stark_group_vms.dto.CreateVehicleRequest;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
+import com.musa.stark_group_vms.dto.UpdateVehicleStatusRequest;
 import com.musa.stark_group_vms.dto.VehicleResponse;
 import com.musa.stark_group_vms.entity.Vehicle;
 import com.musa.stark_group_vms.enums.FuelType;
@@ -49,7 +51,7 @@ class VehicleUpdateIntegrationTest {
                 .seatingCapacity(12)
                 .driverName("Karim Uddin")
                 .driverPhone("01711111111")
-                .status(VehicleStatus.IN_USE)
+                .status(VehicleStatus.ACTIVE)
                 .build());
 
         vehicle2 = vehicleRepository.save(Vehicle.builder()
@@ -95,7 +97,7 @@ class VehicleUpdateIntegrationTest {
         assertThat(response.seatingCapacity()).isEqualTo(14);
         assertThat(response.driverName()).isEqualTo("Karim Ahmed");
         assertThat(response.driverPhone()).isEqualTo("01799999999");
-        assertThat(response.status()).isEqualTo(VehicleStatus.IN_USE);
+        assertThat(response.status()).isEqualTo(VehicleStatus.ACTIVE);
     }
 
     @Test
@@ -202,7 +204,7 @@ class VehicleUpdateIntegrationTest {
 
         VehicleResponse response = vehicleService.updateVehicle(vehicle1.getId(), request);
 
-        assertThat(response.status()).isEqualTo(VehicleStatus.IN_USE);
+        assertThat(response.status()).isEqualTo(VehicleStatus.ACTIVE);
     }
 
     @Test
@@ -232,6 +234,50 @@ class VehicleUpdateIntegrationTest {
         assertThat(inDb.getSeatingCapacity()).isEqualTo(10);
         assertThat(inDb.getDriverName()).isEqualTo("New Driver");
         assertThat(inDb.getDriverPhone()).isEqualTo("01755555555");
-        assertThat(inDb.getStatus()).isEqualTo(VehicleStatus.IN_USE);
+        assertThat(inDb.getStatus()).isEqualTo(VehicleStatus.ACTIVE);
+    }
+
+    @Test
+    void testCreateAndUpdateVehicleStatuses() {
+        CreateVehicleRequest createRequest = new CreateVehicleRequest(
+                "dhaka-metro-ka-88-8888",
+                VehicleType.CAR,
+                "Honda",
+                "Grace",
+                2021,
+                "Silver",
+                FuelType.HYBRID,
+                5,
+                null,
+                null,
+                VehicleStatus.MAINTENANCE
+        );
+        VehicleResponse created = vehicleService.createVehicle(createRequest);
+        assertThat(created.status()).isEqualTo(VehicleStatus.MAINTENANCE);
+
+        VehicleResponse updatedViaPut = vehicleService.updateVehicle(
+                created.id(),
+                new UpdateVehicleRequest(
+                        "dhaka-metro-ka-88-8888",
+                        VehicleType.CAR,
+                        "Honda",
+                        "Grace",
+                        2021,
+                        "Silver",
+                        FuelType.HYBRID,
+                        5,
+                        null,
+                        null,
+                        VehicleStatus.INACTIVE
+                )
+        );
+        assertThat(updatedViaPut.status()).isEqualTo(VehicleStatus.INACTIVE);
+
+        VehicleResponse updatedViaPatch = vehicleService.updateVehicleStatus(
+                created.id(), new UpdateVehicleStatusRequest(VehicleStatus.ACTIVE)
+        );
+        assertThat(updatedViaPatch.status()).isEqualTo(VehicleStatus.ACTIVE);
+        assertThat(vehicleRepository.findById(created.id()).orElseThrow().getStatus())
+                .isEqualTo(VehicleStatus.ACTIVE);
     }
 }

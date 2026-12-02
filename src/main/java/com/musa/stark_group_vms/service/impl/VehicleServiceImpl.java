@@ -4,6 +4,7 @@ import com.musa.stark_group_vms.dto.AssignDriverRequest;
 import com.musa.stark_group_vms.dto.CreateVehicleRequest;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
+import com.musa.stark_group_vms.dto.UpdateVehicleStatusRequest;
 import com.musa.stark_group_vms.dto.VehicleResponse;
 import com.musa.stark_group_vms.entity.Driver;
 import com.musa.stark_group_vms.entity.Vehicle;
@@ -132,6 +133,15 @@ public class VehicleServiceImpl implements VehicleService {
         Vehicle vehicle = vehicleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + id));
         return vehicleMapper.toResponse(vehicle);
+    }
+
+    @Override
+    @Transactional
+    public VehicleResponse updateVehicleStatus(Long id, UpdateVehicleStatusRequest request) {
+        Vehicle vehicle = vehicleRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + id));
+        vehicle.setStatus(request.status());
+        return vehicleMapper.toResponse(vehicleRepository.save(vehicle));
     }
 
     @Override

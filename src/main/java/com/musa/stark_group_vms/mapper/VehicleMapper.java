@@ -24,7 +24,7 @@ public class VehicleMapper {
                 .seatingCapacity(request.seatingCapacity())
                 .driverName(request.driverName())
                 .driverPhone(request.driverPhone())
-                .status(VehicleStatus.AVAILABLE)
+                .status(request.status() != null ? request.status() : VehicleStatus.ACTIVE)
                 .build();
     }
 
@@ -39,6 +39,9 @@ public class VehicleMapper {
         vehicle.setSeatingCapacity(request.seatingCapacity());
         vehicle.setDriverName(request.driverName());
         vehicle.setDriverPhone(request.driverPhone());
+        if (request.status() != null) {
+            vehicle.setStatus(request.status());
+        }
     }
 
     public VehicleResponse toResponse(Vehicle vehicle) {

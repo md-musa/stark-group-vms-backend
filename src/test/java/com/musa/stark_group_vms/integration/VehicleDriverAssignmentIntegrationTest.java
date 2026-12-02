@@ -61,7 +61,7 @@ class VehicleDriverAssignmentIntegrationTest {
                 .color("White")
                 .fuelType(FuelType.OCTANE)
                 .seatingCapacity(12)
-                .status(VehicleStatus.AVAILABLE)
+                .status(VehicleStatus.ACTIVE)
                 .build());
 
         activeDriver1 = driverRepository.save(Driver.builder()

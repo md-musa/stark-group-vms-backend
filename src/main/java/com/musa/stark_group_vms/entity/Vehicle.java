@@ -60,7 +60,7 @@ public class Vehicle {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
-    private VehicleStatus status = VehicleStatus.AVAILABLE;
+    private VehicleStatus status = VehicleStatus.ACTIVE;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -74,7 +74,7 @@ public class Vehicle {
         this.createdAt = now;
         this.updatedAt = now;
         if (this.status == null) {
-            this.status = VehicleStatus.AVAILABLE;
+            this.status = VehicleStatus.ACTIVE;
         }
     }
 

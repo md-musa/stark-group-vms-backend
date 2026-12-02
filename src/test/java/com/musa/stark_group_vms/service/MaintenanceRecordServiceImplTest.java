@@ -65,7 +65,7 @@ class MaintenanceRecordServiceImplTest {
         sampleVehicle = Vehicle.builder()
                 .id(1L)
                 .vehicleNumber("dhaka-metro-ga-11-2345")
-                .status(VehicleStatus.AVAILABLE)
+                .status(VehicleStatus.ACTIVE)
                 .build();
 
         sampleRecord = MaintenanceRecord.builder()
@@ -108,7 +108,7 @@ class MaintenanceRecordServiceImplTest {
         assertThat(result.workshop()).isEqualTo("Stark Auto");
         assertThat(result.vendor()).isNull();
         assertThat(result.cost()).isEqualByComparingTo("4500.50");
-        assertThat(sampleVehicle.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+        assertThat(sampleVehicle.getStatus()).isEqualTo(VehicleStatus.ACTIVE);
     }
 
     @Test
@@ -191,7 +191,7 @@ class MaintenanceRecordServiceImplTest {
         maintenanceRecordService.deleteMaintenanceRecord(10L);
 
         verify(maintenanceRecordRepository).delete(sampleRecord);
-        assertThat(sampleVehicle.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+        assertThat(sampleVehicle.getStatus()).isEqualTo(VehicleStatus.ACTIVE);
     }
 
     @Test

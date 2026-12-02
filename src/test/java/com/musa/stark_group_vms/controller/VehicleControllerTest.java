@@ -6,6 +6,7 @@ import com.musa.stark_group_vms.dto.CreateVehicleRequest;
 import com.musa.stark_group_vms.dto.DriverSummaryResponse;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
+import com.musa.stark_group_vms.dto.UpdateVehicleStatusRequest;
 import com.musa.stark_group_vms.dto.VehicleResponse;
 import com.musa.stark_group_vms.enums.DriverStatus;
 import com.musa.stark_group_vms.enums.FuelType;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -76,7 +78,7 @@ class VehicleControllerTest {
                 12,
                 "Karim Uddin",
                 "01712345678",
-                VehicleStatus.AVAILABLE,
+                VehicleStatus.ACTIVE,
                 LocalDateTime.now(),
                 LocalDateTime.now()
         );
@@ -89,7 +91,7 @@ class VehicleControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1L))
                 .andExpect(jsonPath("$.vehicleNumber").value("dhaka-metro-ga-11-2345"))
-                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
 
     @Test
@@ -150,7 +152,7 @@ class VehicleControllerTest {
                 12,
                 "Karim Uddin",
                 "01712345678",
-                VehicleStatus.AVAILABLE,
+                VehicleStatus.ACTIVE,
                 LocalDateTime.now(),
                 LocalDateTime.now()
         );
@@ -181,7 +183,7 @@ class VehicleControllerTest {
                 .andExpect(jsonPath("$.content[0].brand").value("Toyota"))
                 .andExpect(jsonPath("$.content[0].vehicleType").value("MICROBUS"))
                 .andExpect(jsonPath("$.content[0].fuelType").value("OCTANE"))
-                .andExpect(jsonPath("$.content[0].status").value("AVAILABLE"));
+                .andExpect(jsonPath("$.content[0].status").value("ACTIVE"));
     }
 
     @Test
@@ -198,7 +200,7 @@ class VehicleControllerTest {
                 12,
                 "Karim Uddin",
                 "01712345678",
-                VehicleStatus.AVAILABLE,
+                VehicleStatus.ACTIVE,
                 LocalDateTime.now(),
                 LocalDateTime.now()
         );
@@ -216,14 +218,14 @@ class VehicleControllerTest {
         );
 
         when(vehicleService.getVehicles(eq("Toyota"), eq(VehicleType.MICROBUS), eq(FuelType.OCTANE),
-                eq(VehicleStatus.AVAILABLE), eq(0), eq(10), eq("brand"), eq("ASC")))
+                eq(VehicleStatus.ACTIVE), eq(0), eq(10), eq("brand"), eq("ASC")))
                 .thenReturn(pageResponse);
 
         mockMvc.perform(get("/api/vehicles")
                         .param("search", "Toyota")
                         .param("vehicleType", "MICROBUS")
                         .param("fuelType", "OCTANE")
-                        .param("status", "AVAILABLE")
+                        .param("status", "ACTIVE")
                         .param("page", "0")
                         .param("size", "10")
                         .param("sortBy", "brand")
@@ -372,7 +374,7 @@ class VehicleControllerTest {
                 12,
                 "Karim Uddin",
                 "01712345678",
-                VehicleStatus.AVAILABLE,
+                VehicleStatus.ACTIVE,
                 LocalDateTime.now().minusDays(1),
                 LocalDateTime.now()
         );
@@ -387,7 +389,7 @@ class VehicleControllerTest {
                 .andExpect(jsonPath("$.vehicleNumber").value("dhaka-metro-ga-11-2345"))
                 .andExpect(jsonPath("$.color").value("Silver"))
                 .andExpect(jsonPath("$.manufacturingYear").value(2021))
-                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
 
     @Test
@@ -589,7 +591,7 @@ class VehicleControllerTest {
                 "Abdul Karim",
                 "01712345678",
                 driverSummary,
-                VehicleStatus.AVAILABLE,
+                VehicleStatus.ACTIVE,
                 LocalDateTime.now(),
                 LocalDateTime.now()
         );
@@ -623,7 +625,7 @@ class VehicleControllerTest {
                 "Abdul Karim",
                 "01712345678",
                 driverSummary,
-                VehicleStatus.AVAILABLE,
+                VehicleStatus.ACTIVE,
                 LocalDateTime.now(),
                 LocalDateTime.now()
         );
@@ -677,7 +679,7 @@ class VehicleControllerTest {
                 null,
                 null,
                 null,
-                VehicleStatus.AVAILABLE,
+                VehicleStatus.ACTIVE,
                 LocalDateTime.now(),
                 LocalDateTime.now()
         );
@@ -689,5 +691,87 @@ class VehicleControllerTest {
                 .andExpect(jsonPath("$.id").value(1L))
                 .andExpect(jsonPath("$.driver").doesNotExist())
                 .andExpect(jsonPath("$.driverName").doesNotExist());
+    }
+
+    @Test
+    void updateVehicleStatus_ValidStatus_Returns200() throws Exception {
+        VehicleResponse response = new VehicleResponse(
+                1L,
+                "dhaka-metro-ga-11-2345",
+                VehicleType.MICROBUS,
+                "Toyota",
+                "Hiace",
+                2020,
+                "White",
+                FuelType.OCTANE,
+                12,
+                null,
+                null,
+                null,
+                VehicleStatus.MAINTENANCE,
+                LocalDateTime.now(),
+                LocalDateTime.now()
+        );
+
+        when(vehicleService.updateVehicleStatus(eq(1L), any(UpdateVehicleStatusRequest.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(patch("/api/vehicles/1/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateVehicleStatusRequest(VehicleStatus.MAINTENANCE))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.status").value("MAINTENANCE"));
+    }
+
+    @Test
+    void updateVehicleStatus_UnsupportedLegacyStatus_Returns400() throws Exception {
+        mockMvc.perform(patch("/api/vehicles/1/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\": \"AVAILABLE\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void updateVehicleStatus_NullStatus_Returns400() throws Exception {
+        mockMvc.perform(patch("/api/vehicles/1/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors.status").exists());
+    }
+
+    @Test
+    void updateVehicleStatus_NotFound_Returns404() throws Exception {
+        when(vehicleService.updateVehicleStatus(eq(999L), any(UpdateVehicleStatusRequest.class)))
+                .thenThrow(new ResourceNotFoundException("Vehicle not found with id: 999"));
+
+        mockMvc.perform(patch("/api/vehicles/999/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateVehicleStatusRequest(VehicleStatus.INACTIVE))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void createVehicle_UnsupportedLegacyStatus_Returns400() throws Exception {
+        String jsonWithLegacyStatus = """
+                {
+                  "vehicleNumber": "dhaka-metro-ga-11-2345",
+                  "vehicleType": "MICROBUS",
+                  "brand": "Toyota",
+                  "model": "Hiace",
+                  "fuelType": "OCTANE",
+                  "status": "IN_USE"
+                }
+                """;
+
+        mockMvc.perform(post("/api/vehicles")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonWithLegacyStatus))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
     }
 }

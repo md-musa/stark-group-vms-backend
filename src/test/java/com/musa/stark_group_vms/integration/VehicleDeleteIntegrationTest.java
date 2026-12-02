@@ -44,7 +44,7 @@ class VehicleDeleteIntegrationTest {
                 .seatingCapacity(12)
                 .driverName("Karim Uddin")
                 .driverPhone("01711111111")
-                .status(VehicleStatus.AVAILABLE)
+                .status(VehicleStatus.ACTIVE)
                 .build());
 
         vehicle2 = vehicleRepository.save(Vehicle.builder()

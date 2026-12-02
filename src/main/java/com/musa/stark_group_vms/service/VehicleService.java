@@ -4,6 +4,7 @@ import com.musa.stark_group_vms.dto.AssignDriverRequest;
 import com.musa.stark_group_vms.dto.CreateVehicleRequest;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
+import com.musa.stark_group_vms.dto.UpdateVehicleStatusRequest;
 import com.musa.stark_group_vms.dto.VehicleResponse;
 import com.musa.stark_group_vms.enums.FuelType;
 import com.musa.stark_group_vms.enums.VehicleStatus;
@@ -68,6 +69,8 @@ public interface VehicleService {
     );
 
     VehicleResponse getVehicleById(Long id);
+
+    VehicleResponse updateVehicleStatus(Long id, UpdateVehicleStatusRequest request);
 
     VehicleResponse assignDriver(Long vehicleId, AssignDriverRequest request);
 

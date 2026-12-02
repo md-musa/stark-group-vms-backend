@@ -5,6 +5,7 @@ import com.musa.stark_group_vms.dto.CreateVehicleRequest;
 import com.musa.stark_group_vms.dto.DriverSummaryResponse;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateVehicleRequest;
+import com.musa.stark_group_vms.dto.UpdateVehicleStatusRequest;
 import com.musa.stark_group_vms.dto.VehicleResponse;
 import com.musa.stark_group_vms.entity.Driver;
 import com.musa.stark_group_vms.entity.Vehicle;
@@ -90,7 +91,7 @@ class VehicleServiceImplTest {
         sampleVehicle.setSeatingCapacity(12);
         sampleVehicle.setDriverName("Karim Uddin");
         sampleVehicle.setDriverPhone("01712345678");
-        sampleVehicle.setStatus(VehicleStatus.AVAILABLE);
+        sampleVehicle.setStatus(VehicleStatus.ACTIVE);
         sampleVehicle.setCreatedAt(LocalDateTime.now());
         sampleVehicle.setUpdatedAt(LocalDateTime.now());
 
@@ -106,7 +107,7 @@ class VehicleServiceImplTest {
                 12,
                 "Karim Uddin",
                 "01712345678",
-                VehicleStatus.AVAILABLE,
+                VehicleStatus.ACTIVE,
                 sampleVehicle.getCreatedAt(),
                 sampleVehicle.getUpdatedAt()
         );
@@ -124,7 +125,7 @@ class VehicleServiceImplTest {
         assertThat(result).isNotNull();
         assertThat(result.id()).isEqualTo(1L);
         assertThat(result.vehicleNumber()).isEqualTo("dhaka-metro-ga-11-2345");
-        assertThat(result.status()).isEqualTo(VehicleStatus.AVAILABLE);
+        assertThat(result.status()).isEqualTo(VehicleStatus.ACTIVE);
     }
 
     @Test
@@ -185,7 +186,7 @@ class VehicleServiceImplTest {
         when(vehicleMapper.toResponse(sampleVehicle)).thenReturn(sampleResponse);
 
         PageResponse<VehicleResponse> result = vehicleService.getVehicles(
-                "toyota", VehicleType.MICROBUS, FuelType.OCTANE, VehicleStatus.AVAILABLE,
+                "toyota", VehicleType.MICROBUS, FuelType.OCTANE, VehicleStatus.ACTIVE,
                 2, 20, "brand", "ASC"
         );
 
@@ -450,5 +451,26 @@ class VehicleServiceImplTest {
         assertThat(sampleVehicle.getDriverName()).isNull();
         assertThat(sampleVehicle.getDriverPhone()).isNull();
         verify(vehicleRepository).save(sampleVehicle);
+    }
+
+    @Test
+    void updateVehicleStatus_Success() {
+        when(vehicleRepository.findById(1L)).thenReturn(Optional.of(sampleVehicle));
+        when(vehicleRepository.save(sampleVehicle)).thenReturn(sampleVehicle);
+        when(vehicleMapper.toResponse(sampleVehicle)).thenReturn(sampleResponse);
+
+        vehicleService.updateVehicleStatus(1L, new UpdateVehicleStatusRequest(VehicleStatus.MAINTENANCE));
+
+        assertThat(sampleVehicle.getStatus()).isEqualTo(VehicleStatus.MAINTENANCE);
+        verify(vehicleRepository).save(sampleVehicle);
+    }
+
+    @Test
+    void updateVehicleStatus_NotFound_ThrowsResourceNotFoundException() {
+        when(vehicleRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> vehicleService.updateVehicleStatus(
+                999L, new UpdateVehicleStatusRequest(VehicleStatus.INACTIVE)
+        )).isInstanceOf(ResourceNotFoundException.class);
     }
 }

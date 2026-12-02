@@ -50,7 +50,7 @@ class VehicleListIntegrationTest {
                 .seatingCapacity(12)
                 .driverName("Karim Uddin")
                 .driverPhone("01711111111")
-                .status(VehicleStatus.AVAILABLE)
+                .status(VehicleStatus.ACTIVE)
                 .build());
 
         vehicle2 = vehicleRepository.save(Vehicle.builder()
@@ -64,7 +64,7 @@ class VehicleListIntegrationTest {
                 .seatingCapacity(7)
                 .driverName("Rahim Ali")
                 .driverPhone("01822222222")
-                .status(VehicleStatus.IN_USE)
+                .status(VehicleStatus.INACTIVE)
                 .build());
 
         vehicle3 = vehicleRepository.save(Vehicle.builder()
@@ -206,25 +206,25 @@ class VehicleListIntegrationTest {
 
         // VehicleStatus filter
         PageResponse<VehicleResponse> statusResult = vehicleService.getVehicles(
-                null, null, null, VehicleStatus.AVAILABLE, 0, 10, "createdAt", "DESC"
+                null, null, null, VehicleStatus.ACTIVE, 0, 10, "createdAt", "DESC"
         );
         assertThat(statusResult.content()).hasSize(1);
-        assertThat(statusResult.content().getFirst().status()).isEqualTo(VehicleStatus.AVAILABLE);
+        assertThat(statusResult.content().getFirst().status()).isEqualTo(VehicleStatus.ACTIVE);
     }
 
     @Test
     void testMultipleCombinedFilters() {
         // Matching all filters
         PageResponse<VehicleResponse> matched = vehicleService.getVehicles(
-                "Toyota", VehicleType.MICROBUS, FuelType.OCTANE, VehicleStatus.AVAILABLE,
+                "Toyota", VehicleType.MICROBUS, FuelType.OCTANE, VehicleStatus.ACTIVE,
                 0, 10, "createdAt", "DESC"
         );
         assertThat(matched.content()).hasSize(1);
         assertThat(matched.content().getFirst().vehicleNumber()).isEqualTo("dhaka-metro-ga-11-1001");
 
-        // Mismatched filter: brand is Toyota, but status is IN_USE
+        // Mismatched filter: brand is Toyota, but status is INACTIVE
         PageResponse<VehicleResponse> mismatched = vehicleService.getVehicles(
-                "Toyota", VehicleType.MICROBUS, FuelType.OCTANE, VehicleStatus.IN_USE,
+                "Toyota", VehicleType.MICROBUS, FuelType.OCTANE, VehicleStatus.INACTIVE,
                 0, 10, "createdAt", "DESC"
         );
         assertThat(mismatched.content()).isEmpty();

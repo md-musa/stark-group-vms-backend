@@ -167,7 +167,7 @@ class DriverIntegrationTest {
                 .brand("Toyota")
                 .model("Corolla")
                 .fuelType(FuelType.OCTANE)
-                .status(VehicleStatus.AVAILABLE)
+                .status(VehicleStatus.ACTIVE)
                 .driver(driver1)
                 .build());
 

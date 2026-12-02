@@ -1,6 +1,7 @@
 package com.musa.stark_group_vms.dto;
 
 import com.musa.stark_group_vms.enums.FuelType;
+import com.musa.stark_group_vms.enums.VehicleStatus;
 import com.musa.stark_group_vms.enums.VehicleType;
 import jakarta.validation.constraints.*;
 
@@ -39,6 +40,23 @@ public record CreateVehicleRequest(
 
         @Size(max = 20, message = "Driver phone must not exceed 20 characters")
         @Pattern(regexp = "^[0-9+\\-() ]*$", message = "Driver phone must contain only valid phone number characters")
-        String driverPhone
+        String driverPhone,
+
+        VehicleStatus status
 ) {
+    public CreateVehicleRequest(
+            String vehicleNumber,
+            VehicleType vehicleType,
+            String brand,
+            String model,
+            Integer manufacturingYear,
+            String color,
+            FuelType fuelType,
+            Integer seatingCapacity,
+            String driverName,
+            String driverPhone
+    ) {
+        this(vehicleNumber, vehicleType, brand, model, manufacturingYear, color,
+                fuelType, seatingCapacity, driverName, driverPhone, null);
+    }
 }
