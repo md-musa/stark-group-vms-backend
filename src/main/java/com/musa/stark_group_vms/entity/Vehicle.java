@@ -53,6 +53,10 @@ public class Vehicle {
     @Column(name = "driver_phone", length = 20)
     private String driverPhone;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "driver_id")
+    private Driver driver;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
