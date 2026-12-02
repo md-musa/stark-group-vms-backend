@@ -2,11 +2,14 @@ package com.musa.stark_group_vms.integration;
 
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.VehicleResponse;
+import com.musa.stark_group_vms.entity.Driver;
 import com.musa.stark_group_vms.entity.Vehicle;
+import com.musa.stark_group_vms.enums.DriverStatus;
 import com.musa.stark_group_vms.enums.FuelType;
 import com.musa.stark_group_vms.enums.VehicleStatus;
 import com.musa.stark_group_vms.enums.VehicleType;
 import com.musa.stark_group_vms.exception.InvalidOperationException;
+import com.musa.stark_group_vms.repository.DriverRepository;
 import com.musa.stark_group_vms.repository.VehicleRepository;
 import com.musa.stark_group_vms.service.VehicleService;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +34,9 @@ class VehicleListIntegrationTest {
     @Autowired
     private VehicleRepository vehicleRepository;
 
+    @Autowired
+    private DriverRepository driverRepository;
+
     private Vehicle vehicle1;
     private Vehicle vehicle2;
     private Vehicle vehicle3;
@@ -38,6 +44,7 @@ class VehicleListIntegrationTest {
     @BeforeEach
     void setUp() {
         vehicleRepository.deleteAll();
+        driverRepository.deleteAll();
 
         vehicle1 = vehicleRepository.save(Vehicle.builder()
                 .vehicleNumber("dhaka-metro-ga-11-1001")
@@ -249,5 +256,66 @@ class VehicleListIntegrationTest {
         ))
                 .isInstanceOf(InvalidOperationException.class)
                 .hasMessageContaining("Page size must not exceed 100.");
+    }
+
+    @Test
+    void testSearchByAssignedDriverRelationAndWildcardSafety() {
+        Driver linkedDriver = driverRepository.save(Driver.builder()
+                .name("Tariqul Islam")
+                .phone("01766666666")
+                .licenseNumber("dl-list-1")
+                .status(DriverStatus.ACTIVE)
+                .build());
+
+        vehicle1.setDriver(linkedDriver);
+        vehicleRepository.save(vehicle1);
+
+        PageResponse<VehicleResponse> byDriverRelation = vehicleService.getVehicles(
+                "Tariqul", null, null, null, 0, 10, "createdAt", "DESC"
+        );
+        assertThat(byDriverRelation.content()).hasSize(1);
+        assertThat(byDriverRelation.content().getFirst().id()).isEqualTo(vehicle1.getId());
+        assertThat(byDriverRelation.content().getFirst().driver()).isNotNull();
+        assertThat(byDriverRelation.content().getFirst().driver().name()).isEqualTo("Tariqul Islam");
+
+        PageResponse<VehicleResponse> emptyWildcard = vehicleService.getVehicles(
+                "%", null, null, null, 0, 10, "createdAt", "DESC"
+        );
+        assertThat(emptyWildcard.content()).isEmpty();
+        assertThat(emptyWildcard.totalElements()).isZero();
+    }
+
+    @Test
+    void testEmptySearchResultsAndMaxPageSize() {
+        PageResponse<VehicleResponse> emptySearch = vehicleService.getVehicles(
+                "nonexistent-vehicle-xyz", null, null, null, 0, 10, "createdAt", "DESC"
+        );
+        assertThat(emptySearch.content()).isEmpty();
+        assertThat(emptySearch.totalElements()).isZero();
+        assertThat(emptySearch.totalPages()).isZero();
+
+        PageResponse<VehicleResponse> maxPageSize = vehicleService.getVehicles(
+                null, null, null, null, 0, 100, "vehicleNumber", "ASC"
+        );
+        assertThat(maxPageSize.size()).isEqualTo(100);
+        assertThat(maxPageSize.content()).hasSize(3);
+        assertThat(maxPageSize.content().getFirst().vehicleNumber())
+                .isEqualTo("chattogram-metro-ha-22-2002");
+    }
+
+    @Test
+    void testSortingByUpdatedAtAndInvalidSortParameters() {
+        PageResponse<VehicleResponse> byUpdatedAt = vehicleService.getVehicles(
+                null, null, null, null, 0, 10, "updatedAt", "DESC"
+        );
+        assertThat(byUpdatedAt.content()).hasSize(3);
+
+        assertThatThrownBy(() -> vehicleService.getVehicles(
+                null, null, null, null, 0, 10, "invalidField", "DESC"
+        )).isInstanceOf(InvalidOperationException.class);
+
+        assertThatThrownBy(() -> vehicleService.getVehicles(
+                null, null, null, null, 0, 10, "createdAt", "INVALID"
+        )).isInstanceOf(InvalidOperationException.class);
     }
 }

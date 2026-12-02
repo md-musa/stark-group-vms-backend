@@ -12,6 +12,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class VehicleSpecification {
 
@@ -29,14 +30,14 @@ public final class VehicleSpecification {
             List<Predicate> predicates = new ArrayList<>();
 
             if (search != null && !search.trim().isEmpty()) {
-                String pattern = "%" + search.trim().toLowerCase() + "%";
+                String pattern = "%" + escapeLike(search.trim().toLowerCase(Locale.ROOT)) + "%";
                 Join<Vehicle, Driver> driverJoin = root.join("driver", JoinType.LEFT);
                 Predicate searchPredicate = cb.or(
-                        cb.like(cb.lower(root.get("vehicleNumber")), pattern),
-                        cb.like(cb.lower(root.get("brand")), pattern),
-                        cb.like(cb.lower(root.get("model")), pattern),
-                        cb.like(cb.lower(root.get("driverName")), pattern),
-                        cb.like(cb.lower(driverJoin.get("name")), pattern)
+                        cb.like(cb.lower(root.get("vehicleNumber")), pattern, '\\'),
+                        cb.like(cb.lower(root.get("brand")), pattern, '\\'),
+                        cb.like(cb.lower(root.get("model")), pattern, '\\'),
+                        cb.like(cb.lower(root.get("driverName")), pattern, '\\'),
+                        cb.like(cb.lower(driverJoin.get("name")), pattern, '\\')
                 );
                 predicates.add(searchPredicate);
             }
@@ -55,5 +56,12 @@ public final class VehicleSpecification {
 
             return cb.and(predicates.toArray(new Predicate[0]));
         };
+    }
+
+    private static String escapeLike(String value) {
+        return value
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 }

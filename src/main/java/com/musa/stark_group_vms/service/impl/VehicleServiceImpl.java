@@ -118,7 +118,11 @@ public class VehicleServiceImpl implements VehicleService {
         String resolvedSortBy = resolveSortField(sortBy);
         Sort.Direction sortDirection = resolveSortDirection(direction);
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, resolvedSortBy));
+        Sort sort = resolvedSortBy.equals("id")
+                ? Sort.by(sortDirection, "id")
+                : Sort.by(sortDirection, resolvedSortBy).and(Sort.by(sortDirection, "id"));
+
+        Pageable pageable = PageRequest.of(page, size, sort);
         Specification<Vehicle> spec = VehicleSpecification.withFilters(search, vehicleType, fuelType, status);
 
         Page<Vehicle> vehiclePage = vehicleRepository.findAll(spec, pageable);
