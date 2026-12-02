@@ -113,9 +113,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
-    @ExceptionHandler(VehicleInUseException.class)
-    public ResponseEntity<ErrorResponse> handleVehicleInUse(
-            VehicleInUseException ex, HttpServletRequest request) {
+    @ExceptionHandler({VehicleInUseException.class, DriverInUseException.class})
+    public ResponseEntity<ErrorResponse> handleResourceInUse(
+            RuntimeException ex, HttpServletRequest request) {
 
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
@@ -134,7 +134,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException ex, HttpServletRequest request) {
 
-        String message = "A vehicle with this vehicle number already exists.";
+        String causeMessage = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : "";
+        String lower = causeMessage != null ? causeMessage.toLowerCase() : "";
+        String message;
+        if (lower.contains("license_number")) {
+            message = "A driver with this license number already exists.";
+        } else if (lower.contains("email")) {
+            message = "A driver with this email already exists.";
+        } else if (lower.contains("vehicle_number")) {
+            message = "A vehicle with this vehicle number already exists.";
+        } else {
+            message = "A resource with this unique value already exists.";
+        }
+
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
                 "Conflict",

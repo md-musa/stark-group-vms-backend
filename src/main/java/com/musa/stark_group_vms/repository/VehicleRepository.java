@@ -13,4 +13,6 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long>, JpaSpec
     boolean existsByVehicleNumberAndIdNot(String vehicleNumber, Long id);
 
     Optional<Vehicle> findByVehicleNumber(String vehicleNumber);
+
+    boolean existsByDriverId(Long driverId);
 }

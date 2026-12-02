@@ -12,5 +12,9 @@ public interface DriverRepository extends JpaRepository<Driver, Long>, JpaSpecif
 
     boolean existsByLicenseNumberAndIdNot(String licenseNumber, Long id);
 
+    boolean existsByEmail(String email);
+
+    boolean existsByEmailAndIdNot(String email, Long id);
+
     Optional<Driver> findByLicenseNumber(String licenseNumber);
 }
