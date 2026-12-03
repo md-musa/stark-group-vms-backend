@@ -79,7 +79,8 @@ class VehicleDocumentServiceImplTest {
                 "sample-pdf".getBytes(StandardCharsets.UTF_8)
         );
         when(vehicleRepository.findById(1L)).thenReturn(Optional.of(sampleVehicle));
-        when(documentStorageService.store(file, 1L, "pdf")).thenReturn("vehicle-1/uuid.pdf");
+        when(documentStorageService.store(file, 1L, "pdf"))
+                .thenReturn(new DocumentStorageService.StoredDocument("fleetora/documents/vehicle-1/uuid.pdf", "raw"));
         when(vehicleDocumentRepository.save(any(VehicleDocument.class))).thenAnswer(inv -> {
             VehicleDocument doc = inv.getArgument(0);
             doc.setId(10L);
@@ -170,7 +171,8 @@ class VehicleDocumentServiceImplTest {
                 "file", "insurance.png", "image/png", "png-bytes".getBytes(StandardCharsets.UTF_8)
         );
         when(vehicleRepository.findById(1L)).thenReturn(Optional.of(sampleVehicle));
-        when(documentStorageService.store(file, 1L, "png")).thenReturn("vehicle-1/uuid.png");
+        when(documentStorageService.store(file, 1L, "png"))
+                .thenReturn(new DocumentStorageService.StoredDocument("fleetora/documents/vehicle-1/uuid", "image"));
         when(vehicleDocumentRepository.save(any(VehicleDocument.class)))
                 .thenThrow(new DataIntegrityViolationException("db error"));
 
@@ -178,7 +180,7 @@ class VehicleDocumentServiceImplTest {
                 1L, DocumentType.INSURANCE, null, null, file
         )).isInstanceOf(DataIntegrityViolationException.class);
 
-        verify(documentStorageService).deleteIfExists("vehicle-1/uuid.png");
+        verify(documentStorageService).deleteIfExists("fleetora/documents/vehicle-1/uuid", "image");
     }
 
     @Test
@@ -208,12 +210,13 @@ class VehicleDocumentServiceImplTest {
                 .vehicle(sampleVehicle)
                 .documentType(DocumentType.INSURANCE)
                 .fileName("policy.jpg")
-                .filePath("vehicle-1/uuid.jpg")
+                .filePath("fleetora/documents/vehicle-1/uuid")
+                .resourceType("image")
                 .uploadedAt(LocalDateTime.now())
                 .build();
 
         when(vehicleDocumentRepository.findById(5L)).thenReturn(Optional.of(doc));
-        when(documentStorageService.loadAsResource("vehicle-1/uuid.jpg"))
+        when(documentStorageService.loadAsResource("fleetora/documents/vehicle-1/uuid", "image", "policy.jpg"))
                 .thenReturn(new ByteArrayResource("img".getBytes(StandardCharsets.UTF_8)));
 
         DocumentDownloadResult download = vehicleDocumentService.downloadDocument(5L);
@@ -229,7 +232,8 @@ class VehicleDocumentServiceImplTest {
                 .vehicle(sampleVehicle)
                 .documentType(DocumentType.OTHER)
                 .fileName("note.pdf")
-                .filePath("vehicle-1/note.pdf")
+                .filePath("fleetora/documents/vehicle-1/note.pdf")
+                .resourceType("raw")
                 .uploadedAt(LocalDateTime.now())
                 .build();
 
@@ -239,6 +243,6 @@ class VehicleDocumentServiceImplTest {
 
         verify(vehicleDocumentRepository).delete(eq(doc));
         verify(vehicleDocumentRepository).flush();
-        verify(documentStorageService).deleteIfExists("vehicle-1/note.pdf");
+        verify(documentStorageService).deleteIfExists("fleetora/documents/vehicle-1/note.pdf", "raw");
     }
 }

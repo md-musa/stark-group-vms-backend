@@ -5,9 +5,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface DocumentStorageService {
 
-    String store(MultipartFile file, Long vehicleId, String extension);
+    StoredDocument store(MultipartFile file, Long vehicleId, String extension);
 
-    Resource loadAsResource(String storedPath);
+    Resource loadAsResource(String publicId, String resourceType, String fileName);
 
-    void deleteIfExists(String storedPath);
+    void deleteIfExists(String publicId, String resourceType);
+
+    record StoredDocument(String publicId, String resourceType) {
+    }
 }

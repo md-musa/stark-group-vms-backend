@@ -9,44 +9,49 @@ import com.musa.stark_group_vms.enums.FuelType;
 import com.musa.stark_group_vms.enums.VehicleStatus;
 import com.musa.stark_group_vms.enums.VehicleType;
 import com.musa.stark_group_vms.exception.FileSizeExceededException;
+import com.musa.stark_group_vms.exception.FileStorageException;
 import com.musa.stark_group_vms.exception.InvalidOperationException;
 import com.musa.stark_group_vms.exception.ResourceNotFoundException;
 import com.musa.stark_group_vms.repository.VehicleDocumentRepository;
 import com.musa.stark_group_vms.repository.VehicleRepository;
 import com.musa.stark_group_vms.service.VehicleDocumentService;
+import com.musa.stark_group_vms.storage.DocumentStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest
-@Transactional
 class VehicleDocumentIntegrationTest {
-
-    @TempDir
-    static Path tempDocumentsDir;
 
     @DynamicPropertySource
     static void registerStorageProperties(DynamicPropertyRegistry registry) {
-        registry.add("app.storage.documents-dir", () -> tempDocumentsDir.toAbsolutePath().toString());
         registry.add("app.storage.max-file-size", () -> "1MB");
     }
+
+    @MockitoBean
+    private DocumentStorageService documentStorageService;
 
     @Autowired
     private VehicleDocumentService vehicleDocumentService;
@@ -81,6 +86,13 @@ class VehicleDocumentIntegrationTest {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "bluebook.pdf", "application/pdf", content
         );
+        String publicId = "fleetora/documents/vehicle-" + vehicle.getId() + "/bluebook-uuid.pdf";
+
+        when(documentStorageService.store(any(), eq(vehicle.getId()), eq("pdf")))
+                .thenReturn(new DocumentStorageService.StoredDocument(publicId, "raw"));
+        when(documentStorageService.loadAsResource(publicId, "raw", "bluebook.pdf"))
+                .thenReturn(new ByteArrayResource(content));
+        doNothing().when(documentStorageService).deleteIfExists(publicId, "raw");
 
         VehicleDocumentResponse uploaded = vehicleDocumentService.uploadDocument(
                 vehicle.getId(),
@@ -96,9 +108,8 @@ class VehicleDocumentIntegrationTest {
         assertThat(uploaded.fileName()).isEqualTo("bluebook.pdf");
 
         VehicleDocument persisted = vehicleDocumentRepository.findById(uploaded.id()).orElseThrow();
-        Path storedFilePath = tempDocumentsDir.resolve(persisted.getFilePath()).normalize();
-        assertThat(Files.exists(storedFilePath)).isTrue();
-        assertThat(Files.readAllBytes(storedFilePath)).isEqualTo(content);
+        assertThat(persisted.getFilePath()).isEqualTo(publicId);
+        assertThat(persisted.getResourceType()).isEqualTo("raw");
 
         List<VehicleDocumentResponse> list = vehicleDocumentService.getVehicleDocuments(vehicle.getId());
         assertThat(list).hasSize(1);
@@ -116,7 +127,7 @@ class VehicleDocumentIntegrationTest {
         vehicleDocumentService.deleteDocument(uploaded.id());
 
         assertThat(vehicleDocumentRepository.existsById(uploaded.id())).isFalse();
-        assertThat(Files.exists(storedFilePath)).isFalse();
+        verify(documentStorageService).deleteIfExists(publicId, "raw");
     }
 
     @Test
@@ -128,6 +139,23 @@ class VehicleDocumentIntegrationTest {
         assertThatThrownBy(() -> vehicleDocumentService.uploadDocument(
                 999999L, DocumentType.INSURANCE, null, null, file
         )).isInstanceOf(ResourceNotFoundException.class);
+
+        verify(documentStorageService, never()).store(any(), any(), any());
+    }
+
+    @Test
+    void uploadDocument_StorageFailure_LeavesNoDatabaseRecord() {
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "policy.pdf", "application/pdf", "pdf".getBytes(StandardCharsets.UTF_8)
+        );
+        when(documentStorageService.store(any(), eq(vehicle.getId()), eq("pdf")))
+                .thenThrow(new FileStorageException("Cloudinary upload failed."));
+
+        assertThatThrownBy(() -> vehicleDocumentService.uploadDocument(
+                vehicle.getId(), DocumentType.INSURANCE, null, null, file
+        )).isInstanceOf(FileStorageException.class);
+
+        assertThat(vehicleDocumentRepository.findByVehicleId(vehicle.getId())).isEmpty();
     }
 
     @Test
@@ -148,24 +176,34 @@ class VehicleDocumentIntegrationTest {
     }
 
     @Test
-    void missingDocumentAndMissingStoredFile_HandledSafely() throws IOException {
+    void missingDocumentAndMissingStoredFile_HandledSafely() {
         assertThatThrownBy(() -> vehicleDocumentService.getDocumentById(999999L))
                 .isInstanceOf(ResourceNotFoundException.class);
 
         MockMultipartFile file = new MockMultipartFile(
                 "file", "fitness.png", "image/png", "png-data".getBytes(StandardCharsets.UTF_8)
         );
+        String publicId = "fleetora/documents/vehicle-" + vehicle.getId() + "/fitness-uuid";
+        when(documentStorageService.store(any(), eq(vehicle.getId()), eq("png")))
+                .thenReturn(new DocumentStorageService.StoredDocument(publicId, "image"));
+        when(documentStorageService.loadAsResource(publicId, "image", "fitness.png"))
+                .thenThrow(new ResourceNotFoundException("Document file not found."));
+
         VehicleDocumentResponse uploaded = vehicleDocumentService.uploadDocument(
                 vehicle.getId(), DocumentType.FITNESS_CERTIFICATE, null, null, file
         );
-        VehicleDocument persisted = vehicleDocumentRepository.findById(uploaded.id()).orElseThrow();
-        Path storedFilePath = tempDocumentsDir.resolve(persisted.getFilePath()).normalize();
-        Files.deleteIfExists(storedFilePath);
 
         assertThatThrownBy(() -> vehicleDocumentService.downloadDocument(uploaded.id()))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Document file not found");
 
+        doThrow(new FileStorageException("Cloudinary delete failed."))
+                .when(documentStorageService).deleteIfExists(publicId, "image");
+        assertThatThrownBy(() -> vehicleDocumentService.deleteDocument(uploaded.id()))
+                .isInstanceOf(FileStorageException.class);
+        assertThat(vehicleDocumentRepository.existsById(uploaded.id())).isTrue();
+
+        doNothing().when(documentStorageService).deleteIfExists(publicId, "image");
         vehicleDocumentService.deleteDocument(uploaded.id());
         assertThat(vehicleDocumentRepository.existsById(uploaded.id())).isFalse();
     }

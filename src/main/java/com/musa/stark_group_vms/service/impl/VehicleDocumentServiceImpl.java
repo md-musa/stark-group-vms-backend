@@ -13,6 +13,7 @@ import com.musa.stark_group_vms.repository.VehicleDocumentRepository;
 import com.musa.stark_group_vms.repository.VehicleRepository;
 import com.musa.stark_group_vms.service.VehicleDocumentService;
 import com.musa.stark_group_vms.storage.DocumentStorageService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -29,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+@Slf4j
 @Service
 public class VehicleDocumentServiceImpl implements VehicleDocumentService {
 
@@ -88,14 +90,15 @@ public class VehicleDocumentServiceImpl implements VehicleDocumentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
 
         ValidatedFile validatedFile = validateUploadFile(file);
-        String storedPath = documentStorageService.store(file, vehicleId, validatedFile.extension());
+        DocumentStorageService.StoredDocument stored =
+                documentStorageService.store(file, vehicleId, validatedFile.extension());
 
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCompletion(int status) {
                     if (status == STATUS_ROLLED_BACK) {
-                        documentStorageService.deleteIfExists(storedPath);
+                        safeDeleteRemoteAsset(stored.publicId(), stored.resourceType());
                     }
                 }
             });
@@ -106,14 +109,15 @@ public class VehicleDocumentServiceImpl implements VehicleDocumentService {
                     .vehicle(vehicle)
                     .documentType(documentType)
                     .fileName(validatedFile.originalFileName())
-                    .filePath(storedPath)
+                    .filePath(stored.publicId())
+                    .resourceType(stored.resourceType())
                     .issueDate(issueDate)
                     .expiryDate(expiryDate)
                     .build();
 
             return vehicleDocumentMapper.toResponse(vehicleDocumentRepository.save(document));
         } catch (RuntimeException ex) {
-            documentStorageService.deleteIfExists(storedPath);
+            safeDeleteRemoteAsset(stored.publicId(), stored.resourceType());
             throw ex;
         }
     }
@@ -142,7 +146,11 @@ public class VehicleDocumentServiceImpl implements VehicleDocumentService {
     @Transactional(readOnly = true)
     public DocumentDownloadResult downloadDocument(Long documentId) {
         VehicleDocument document = findDocumentOrThrow(documentId);
-        Resource resource = documentStorageService.loadAsResource(document.getFilePath());
+        Resource resource = documentStorageService.loadAsResource(
+                document.getFilePath(),
+                document.getResourceType(),
+                document.getFileName()
+        );
         MediaType mediaType = resolveMediaType(document.getFileName());
         return new DocumentDownloadResult(resource, document.getFileName(), mediaType);
     }
@@ -152,10 +160,19 @@ public class VehicleDocumentServiceImpl implements VehicleDocumentService {
     public void deleteDocument(Long documentId) {
         VehicleDocument document = findDocumentOrThrow(documentId);
         String storedPath = document.getFilePath();
+        String resourceType = document.getResourceType();
 
         vehicleDocumentRepository.delete(document);
         vehicleDocumentRepository.flush();
-        documentStorageService.deleteIfExists(storedPath);
+        documentStorageService.deleteIfExists(storedPath, resourceType);
+    }
+
+    private void safeDeleteRemoteAsset(String publicId, String resourceType) {
+        try {
+            documentStorageService.deleteIfExists(publicId, resourceType);
+        } catch (RuntimeException ex) {
+            log.warn("Failed to clean up uploaded Cloudinary asset (publicId={}, resourceType={})", publicId, resourceType, ex);
+        }
     }
 
     private VehicleDocument findDocumentOrThrow(Long documentId) {

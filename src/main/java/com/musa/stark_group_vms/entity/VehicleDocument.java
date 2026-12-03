@@ -34,6 +34,10 @@ public class VehicleDocument {
     @Column(name = "file_path", nullable = false, unique = true, length = 500)
     private String filePath;
 
+    @Builder.Default
+    @Column(name = "resource_type", nullable = false, length = 20)
+    private String resourceType = "raw";
+
     @Column(name = "issue_date")
     private LocalDate issueDate;
 
@@ -47,6 +51,9 @@ public class VehicleDocument {
     protected void onCreate() {
         if (this.uploadedAt == null) {
             this.uploadedAt = LocalDateTime.now();
+        }
+        if (this.resourceType == null || this.resourceType.isBlank()) {
+            this.resourceType = "raw";
         }
     }
 }
