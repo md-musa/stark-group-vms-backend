@@ -31,14 +31,17 @@ public class SuperAdminBootstrap implements ApplicationRunner {
         String configuredPassword = trimToNull(securityProperties.getBootstrap().getSuperAdminPassword());
 
         if (isProd) {
+            // Once production has an administrator, bootstrap credentials are no longer needed.
+            // Check this first so stale or unset bootstrap variables cannot prevent normal startup.
+            if (userRepository.countByRole(Role.SUPER_ADMIN) > 0) {
+                return;
+            }
             if (SecurityProperties.DEV_BOOTSTRAP_EMAIL.equalsIgnoreCase(configuredEmail)
                     || SecurityProperties.DEV_BOOTSTRAP_PASSWORD.equals(configuredPassword)) {
                 throw new IllegalStateException(
-                        "Demo SUPER_ADMIN bootstrap credentials are forbidden in production profile."
+                        "Demo SUPER_ADMIN bootstrap credentials are forbidden in production. "
+                                + "Configure unique SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD values."
                 );
-            }
-            if (userRepository.countByRole(Role.SUPER_ADMIN) > 0) {
-                return;
             }
             if (configuredEmail == null || configuredPassword == null) {
                 throw new IllegalStateException(
