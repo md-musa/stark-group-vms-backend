@@ -1,17 +1,23 @@
 package com.musa.stark_group_vms.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.musa.stark_group_vms.config.CorsConfig;
+import com.musa.stark_group_vms.config.SecurityConfig;
 import com.musa.stark_group_vms.dto.CreateMaintenanceRecordRequest;
 import com.musa.stark_group_vms.dto.MaintenanceRecordResponse;
 import com.musa.stark_group_vms.dto.PageResponse;
 import com.musa.stark_group_vms.dto.UpdateMaintenanceRecordRequest;
 import com.musa.stark_group_vms.exception.InvalidOperationException;
 import com.musa.stark_group_vms.exception.ResourceNotFoundException;
+import com.musa.stark_group_vms.security.JwtService;
 import com.musa.stark_group_vms.service.MaintenanceRecordService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -33,6 +39,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(MaintenanceRecordController.class)
+@Import({SecurityConfig.class, CorsConfig.class})
+@WithMockUser(roles = "ADMIN")
 class MaintenanceRecordControllerTest {
 
     @Autowired
@@ -42,6 +50,12 @@ class MaintenanceRecordControllerTest {
 
     @MockitoBean
     private MaintenanceRecordService maintenanceRecordService;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @Test
     void createMaintenanceRecord_ValidRequest_Returns201() throws Exception {

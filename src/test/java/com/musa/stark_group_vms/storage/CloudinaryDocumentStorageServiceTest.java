@@ -2,6 +2,7 @@ package com.musa.stark_group_vms.storage;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.Uploader;
+import com.sun.net.httpserver.HttpServer;
 import com.musa.stark_group_vms.exception.FileStorageException;
 import com.musa.stark_group_vms.exception.InvalidOperationException;
 import com.musa.stark_group_vms.exception.ResourceNotFoundException;
@@ -15,6 +16,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -228,5 +230,54 @@ class CloudinaryDocumentStorageServiceTest {
         assertThatThrownBy(() -> storageService.deleteIfExists("fleetora/documents/vehicle-1/a.pdf", "raw"))
                 .isInstanceOf(FileStorageException.class)
                 .hasMessageContaining("delete");
+    }
+
+    @Test
+    void store_WithRealCloudinarySdk_ExecutesMultipartUploadSuccessfully() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1_1/test-cloud/image/upload", exchange -> {
+            byte[] reqBytes = exchange.getRequestBody().readAllBytes();
+            String body = new String(reqBytes, StandardCharsets.UTF_8);
+            String json = "{\"public_id\":\"fleetora/documents/vehicle-1/mock-id\",\"resource_type\":\"image\"}";
+            if (!body.contains("name=\"type\"") || !body.contains("private")) {
+                exchange.sendResponseHeaders(400, 0);
+                exchange.close();
+                return;
+            }
+            byte[] resp = json.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, resp.length);
+            exchange.getResponseBody().write(resp);
+            exchange.close();
+        });
+        server.start();
+
+        try {
+            int port = server.getAddress().getPort();
+            Cloudinary realCloudinary = new Cloudinary(Map.of(
+                    "cloud_name", "test-cloud",
+                    "api_key", "1234567890",
+                    "api_secret", "super-secret",
+                    "upload_prefix", "http://127.0.0.1:" + port,
+                    "secure", false
+            ));
+            CloudinaryDocumentStorageService realService = new CloudinaryDocumentStorageService(
+                    realCloudinary,
+                    "test-cloud",
+                    "1234567890",
+                    "super-secret",
+                    "fleetora/documents",
+                    HttpClient.newHttpClient()
+            );
+
+            MockMultipartFile png = new MockMultipartFile(
+                    "file", "photo.png", "image/png", new byte[]{1, 2, 3, 4}
+            );
+            DocumentStorageService.StoredDocument stored = realService.store(png, 1L, "png");
+            assertThat(stored.resourceType()).isEqualTo("image");
+            assertThat(stored.publicId()).isEqualTo("fleetora/documents/vehicle-1/mock-id");
+        } finally {
+            server.stop(0);
+        }
     }
 }

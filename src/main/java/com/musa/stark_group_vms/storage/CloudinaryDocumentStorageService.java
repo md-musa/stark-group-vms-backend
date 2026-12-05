@@ -87,9 +87,7 @@ public class CloudinaryDocumentStorageService implements DocumentStorageService 
             Map<String, Object> options = Map.of(
                     "public_id", publicId,
                     "resource_type", resourceType,
-                    "type", "private",
-                    "use_filename", false,
-                    "unique_filename", false
+                    "type", "private"
             );
 
             Map<?, ?> result = cloudinary.uploader().upload(file.getBytes(), options);
@@ -98,8 +96,12 @@ public class CloudinaryDocumentStorageService implements DocumentStorageService 
 
             return new StoredDocument(storedPublicId, storedResourceType);
         } catch (IOException ex) {
+            log.error("Cloudinary upload IO error (vehicleId={}, publicId={}, resourceType={}): {}",
+                    vehicleId, publicId, resourceType, ex.getMessage(), ex);
             throw new FileStorageException("Failed to upload document file to Cloudinary.", ex);
         } catch (RuntimeException ex) {
+            log.error("Cloudinary upload failed (vehicleId={}, publicId={}, resourceType={}): {}",
+                    vehicleId, publicId, resourceType, ex.getMessage(), ex);
             throw new FileStorageException("Failed to upload document file to Cloudinary.", ex);
         }
     }
@@ -124,6 +126,8 @@ public class CloudinaryDocumentStorageService implements DocumentStorageService 
             );
             downloadUrl = cloudinary.privateDownload(publicId, format, options);
         } catch (Exception ex) {
+            log.error("Failed to generate Cloudinary private download URL (publicId={}, resourceType={}): {}",
+                    publicId, resolvedResourceType, ex.getMessage(), ex);
             throw new FileStorageException("Failed to generate secure Cloudinary download URL.", ex);
         }
 
@@ -149,6 +153,8 @@ public class CloudinaryDocumentStorageService implements DocumentStorageService 
             Thread.currentThread().interrupt();
             throw new FileStorageException("Interrupted while downloading document file from Cloudinary.", ex);
         } catch (IOException ex) {
+            log.error("Cloudinary download IO error (publicId={}, resourceType={}): {}",
+                    publicId, resolvedResourceType, ex.getMessage(), ex);
             throw new FileStorageException("Failed to download document file from Cloudinary.", ex);
         }
     }
@@ -181,8 +187,12 @@ public class CloudinaryDocumentStorageService implements DocumentStorageService 
         } catch (FileStorageException ex) {
             throw ex;
         } catch (IOException ex) {
+            log.error("Cloudinary delete IO error (publicId={}, resourceType={}): {}",
+                    publicId, resolvedResourceType, ex.getMessage(), ex);
             throw new FileStorageException("Failed to delete document file from Cloudinary.", ex);
         } catch (RuntimeException ex) {
+            log.error("Cloudinary delete failed (publicId={}, resourceType={}): {}",
+                    publicId, resolvedResourceType, ex.getMessage(), ex);
             throw new FileStorageException("Failed to delete document file from Cloudinary.", ex);
         }
     }

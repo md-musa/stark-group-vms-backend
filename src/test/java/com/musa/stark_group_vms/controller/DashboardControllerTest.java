@@ -1,13 +1,19 @@
 package com.musa.stark_group_vms.controller;
 
+import com.musa.stark_group_vms.config.CorsConfig;
+import com.musa.stark_group_vms.config.SecurityConfig;
 import com.musa.stark_group_vms.dto.DashboardSummaryResponse;
 import com.musa.stark_group_vms.dto.DocumentExpirySummaryResponse;
 import com.musa.stark_group_vms.dto.MaintenanceRecordResponse;
 import com.musa.stark_group_vms.dto.MaintenanceSummaryResponse;
+import com.musa.stark_group_vms.security.JwtService;
 import com.musa.stark_group_vms.service.DashboardService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -22,6 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(DashboardController.class)
+@Import({SecurityConfig.class, CorsConfig.class})
+@WithMockUser(roles = "ADMIN")
 class DashboardControllerTest {
 
     @Autowired
@@ -29,6 +37,12 @@ class DashboardControllerTest {
 
     @MockitoBean
     private DashboardService dashboardService;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @Test
     void getSummary_Returns200() throws Exception {

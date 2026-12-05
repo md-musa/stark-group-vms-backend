@@ -1,6 +1,8 @@
 package com.musa.stark_group_vms.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.musa.stark_group_vms.config.CorsConfig;
+import com.musa.stark_group_vms.config.SecurityConfig;
 import com.musa.stark_group_vms.dto.AssignDriverRequest;
 import com.musa.stark_group_vms.dto.CreateVehicleRequest;
 import com.musa.stark_group_vms.dto.DriverSummaryResponse;
@@ -15,11 +17,15 @@ import com.musa.stark_group_vms.enums.VehicleType;
 import com.musa.stark_group_vms.exception.DuplicateResourceException;
 import com.musa.stark_group_vms.exception.InvalidOperationException;
 import com.musa.stark_group_vms.exception.ResourceNotFoundException;
+import com.musa.stark_group_vms.security.JwtService;
 import com.musa.stark_group_vms.service.VehicleService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -41,6 +47,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(VehicleController.class)
+@Import({SecurityConfig.class, CorsConfig.class})
+@WithMockUser(roles = "ADMIN")
 class VehicleControllerTest {
 
     @Autowired
@@ -50,6 +58,12 @@ class VehicleControllerTest {
 
     @MockitoBean
     private VehicleService vehicleService;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @Test
     void createVehicle_ValidRequest_Returns201() throws Exception {
