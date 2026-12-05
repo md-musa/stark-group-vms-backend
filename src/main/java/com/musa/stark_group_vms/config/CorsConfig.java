@@ -23,12 +23,12 @@ public class CorsConfig {
                 .filter(origin -> !origin.isEmpty())
                 .toList();
 
-        if (origins.contains("*")) {
-            throw new IllegalStateException("Wildcard '*' is not allowed in CORS_ALLOWED_ORIGINS; configure explicit origins.");
-        }
-
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(origins);
+        if (origins.contains("*")) {
+            configuration.setAllowedOriginPatterns(List.of("*"));
+        } else {
+            configuration.setAllowedOrigins(origins);
+        }
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"));
         configuration.setExposedHeaders(List.of("Content-Disposition"));
