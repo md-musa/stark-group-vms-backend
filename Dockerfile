@@ -1,31 +1,28 @@
-# ── Stage 1: Build ──────────────────────────────────────────────────────────
-FROM gradle:8.14-jdk21-alpine AS builder
+FROM eclipse-temurin:21-jdk-alpine AS build
 
-WORKDIR /app
+WORKDIR /workspace
 
-# Copy gradle config first (layer-cache friendly)
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle ./gradle
+RUN chmod +x ./gradlew
 
-# Fix permissions (Windows strips execute bit) then pre-download dependencies
-RUN chmod +x gradlew && ./gradlew dependencies --no-daemon || true
-
-# Copy source and build the fat JAR, skipping tests
 COPY src ./src
-RUN ./gradlew bootJar -x test --no-daemon
+RUN ./gradlew --no-daemon clean bootJar \
+    && jar_path="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-plain.jar' -print -quit)" \
+    && test -n "$jar_path" \
+    && cp "$jar_path" /workspace/app.jar
 
-# ── Stage 2: Run ────────────────────────────────────────────────────────────
 FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
-
-# Create a non-root user for security
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
-COPY --from=builder /app/build/libs/star-group-vms-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=build --chown=appuser:appgroup /workspace/app.jar /app/app.jar
 
-USER appuser
+ENV PORT=10000 \
+    SERVER_ADDRESS=0.0.0.0
 
-EXPOSE 8080
+EXPOSE 10000
+USER appuser:appgroup
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60.0", "-jar", "/app/app.jar"]
